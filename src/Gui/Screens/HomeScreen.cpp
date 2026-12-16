@@ -17,14 +17,17 @@
 
 namespace gui
 {
-    HomeScreen::HomeScreen()
+    void HomeScreen::OnCreate()
     {
-        screen = lv_obj_create(NULL);
-
+        screen = GetRoot();
         clock.SyncTime(12, 34, 56);
+        BuildModernClockUi();
+    }
 
-        lv_screen_load(screen);
-
+    void HomeScreen::OnEnter()
+    {
+        // This method is called when the screen is entered.
+        // You can perform actions like starting animations or binding data here.
         timeHmSubject = lv_subject_create(LV_SUBJECT_TYPE_STRING);
         lv_subject_set_string_buffer_static(timeHmSubject, timeHmBuffer, nullptr,
                                             sizeof(timeHmBuffer));
@@ -35,10 +38,11 @@ namespace gui
                                             sizeof(timeSecBuffer));
         lv_subject_set_string(timeSecSubject, clock.GetFormattedSeconds().c_str());
 
-        BuildModernClockUi();
+        lv_label_bind_text(lblTimeHM, timeHmSubject, nullptr);
+        lv_label_bind_text(lblTimeSec, timeSecSubject, nullptr);
     }
 
-    void HomeScreen::Render()
+    void HomeScreen::OnUpdate()
     {
         const uint32_t currentSecond = clock.GetSeconds();
         if (currentSecond != renderedSecond)
@@ -49,23 +53,23 @@ namespace gui
         }
     }
 
-    void HomeScreen::ButtonEventHandler(lv_event_t *event)
+    void HomeScreen::ButtonEventHandler(lv_event_t * event)
     {
-        HomeScreen *instance = static_cast<HomeScreen *>(lv_event_get_user_data(event));
+        HomeScreen * instance = static_cast<HomeScreen *>(lv_event_get_user_data(event));
         instance->clickCount++;
     }
 
     /* Helper to strip default LVGL container padding and borders */
-    static lv_obj_t *CreateCleanContainer(lv_obj_t *parent)
+    static lv_obj_t * CreateCleanContainer(lv_obj_t * parent)
     {
-        lv_obj_t *cont = lv_obj_create(parent);
+        lv_obj_t * cont = lv_obj_create(parent);
         lv_obj_remove_style_all(cont);
         lv_obj_set_scrollable(cont, false);
         return cont;
     }
 
     /* Helper to style elevated surfaces so they pop on TN panels */
-    static void ApplyCardSurfaceStyle(lv_obj_t *obj, int32_t radius)
+    static void ApplyCardSurfaceStyle(lv_obj_t * obj, int32_t radius)
     {
         lv_obj_set_style_bg_color(obj, COLOR_SURFACE, 0);
         lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, 0);
@@ -76,16 +80,18 @@ namespace gui
     }
 
     /* Generic click callback for dock icons and top-right buttons */
-    static void OnButtonClick(lv_event_t *e)
+    static void OnButtonClick(lv_event_t * event)
     {
-        const char *name = (const char *)lv_event_get_user_data(e);
+        const char * name = (const char *)lv_event_get_user_data(event);
         LV_LOG_USER("Button clicked: %s", name);
     }
 
     /* Helper to create a circular monochrome dock button */
-    static lv_obj_t *CreateDockButton(lv_obj_t *parent, const char *symbol, const char *name)
+    static lv_obj_t * CreateDockButton(lv_obj_t * parent, const char * symbol, const char * name,
+                                       lv_event_cb_t callback = OnButtonClick,
+                                       void * callbackUserData = nullptr)
     {
-        lv_obj_t *btn = lv_button_create(parent);
+        lv_obj_t * btn = lv_button_create(parent);
         lv_obj_remove_style_all(btn);
         lv_obj_set_size(btn, 36, 36);
         lv_obj_set_style_radius(btn, LV_RADIUS_CIRCLE, 0);
@@ -94,7 +100,7 @@ namespace gui
         lv_obj_set_style_bg_color(btn, lv_color_hex(0x30363D), LV_STATE_PRESSED);
         lv_obj_add_event_cb(btn, OnButtonClick, LV_EVENT_CLICKED, (void *)name);
 
-        lv_obj_t *icon = lv_label_create(btn);
+        lv_obj_t * icon = lv_label_create(btn);
         lv_label_set_text(icon, symbol);
         lv_obj_set_style_text_color(icon, COLOR_TEXT_PRIMARY, 0);
         lv_obj_set_style_text_font(icon, &lv_font_montserrat_16, 0);
@@ -106,7 +112,6 @@ namespace gui
     void HomeScreen::BuildModernClockUi(void)
     {
         /* Root Screen Setup (320x240) */
-        screen = lv_screen_active();
         lv_obj_set_style_bg_color(screen, COLOR_BG_MAIN, 0);
         lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
         lv_obj_set_style_pad_all(screen, 8, 0);
@@ -117,21 +122,21 @@ namespace gui
         /* ============================================================
          * 1. TOP STATUS BAR (304 x 24)
          * ============================================================ */
-        lv_obj_t *topBar = CreateCleanContainer(screen);
+        lv_obj_t * topBar = CreateCleanContainer(screen);
         lv_obj_set_size(topBar, lv_pct(100), 24);
         lv_obj_set_flex_flow(topBar, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(topBar, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
                               LV_FLEX_ALIGN_CENTER);
 
         /* Left Status Group: Wi-Fi + Battery */
-        lv_obj_t *statusLeft = CreateCleanContainer(topBar);
+        lv_obj_t * statusLeft = CreateCleanContainer(topBar);
         lv_obj_set_size(statusLeft, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(statusLeft, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(statusLeft, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER,
                               LV_FLEX_ALIGN_CENTER);
         lv_obj_set_style_pad_column(statusLeft, 8, 0);
 
-        lv_obj_t *wifiIcon = lv_label_create(statusLeft);
+        lv_obj_t * wifiIcon = lv_label_create(statusLeft);
         lv_label_set_text(wifiIcon, LV_SYMBOL_WIFI);
         lv_obj_set_style_text_color(wifiIcon, COLOR_TEXT_PRIMARY, 0);
         lv_obj_set_style_text_font(wifiIcon, &lv_font_montserrat_14, 0);
@@ -142,25 +147,25 @@ namespace gui
         lv_obj_set_style_text_font(lblBattery, &lv_font_montserrat_12, 0);
 
         /* Right Action Group: App Drawer + Settings Cog */
-        lv_obj_t *statusRight = CreateCleanContainer(topBar);
+        lv_obj_t * statusRight = CreateCleanContainer(topBar);
         lv_obj_set_size(statusRight, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(statusRight, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(statusRight, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER,
                               LV_FLEX_ALIGN_CENTER);
         lv_obj_set_style_pad_column(statusRight, 10, 0);
 
-        lv_obj_t *buttonApps = lv_button_create(statusRight);
+        lv_obj_t * buttonApps = lv_button_create(statusRight);
         lv_obj_remove_style_all(buttonApps);
         lv_obj_add_event_cb(buttonApps, OnButtonClick, LV_EVENT_CLICKED, (void *)"App Grid");
-        lv_obj_t *lbl_apps = lv_label_create(buttonApps);
+        lv_obj_t * lbl_apps = lv_label_create(buttonApps);
         lv_label_set_text(lbl_apps, LV_SYMBOL_LIST);
         lv_obj_set_style_text_color(lbl_apps, COLOR_TEXT_PRIMARY, 0);
         lv_obj_set_style_text_font(lbl_apps, &lv_font_montserrat_16, 0);
 
-        lv_obj_t *buttonSettings = lv_button_create(statusRight);
+        lv_obj_t * buttonSettings = lv_button_create(statusRight);
         lv_obj_remove_style_all(buttonSettings);
         lv_obj_add_event_cb(buttonSettings, OnButtonClick, LV_EVENT_CLICKED, (void *)"Settings");
-        lv_obj_t *lblSettings = lv_label_create(buttonSettings);
+        lv_obj_t * lblSettings = lv_label_create(buttonSettings);
         lv_label_set_text(lblSettings, LV_SYMBOL_SETTINGS);
         lv_obj_set_style_text_color(lblSettings, COLOR_TEXT_PRIMARY, 0);
         lv_obj_set_style_text_font(lblSettings, &lv_font_montserrat_16, 0);
@@ -168,14 +173,14 @@ namespace gui
         /* ============================================================
          * 2. MIDDLE MAIN SECTION (Clock Left + Weather Card Right)
          * ============================================================ */
-        lv_obj_t *midSection = CreateCleanContainer(screen);
+        lv_obj_t * midSection = CreateCleanContainer(screen);
         lv_obj_set_size(midSection, lv_pct(100), 138);
         lv_obj_set_flex_flow(midSection, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(midSection, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
                               LV_FLEX_ALIGN_CENTER);
 
         /* Left Column: Borderless Clock, Date & Next Alarm */
-        lv_obj_t *clockColumn = CreateCleanContainer(midSection);
+        lv_obj_t * clockColumn = CreateCleanContainer(midSection);
         lv_obj_set_size(clockColumn, 186, lv_pct(100));
         lv_obj_set_style_pad_left(clockColumn, 4, 0);
         lv_obj_set_flex_flow(clockColumn, LV_FLEX_FLOW_COLUMN);
@@ -184,20 +189,17 @@ namespace gui
         lv_obj_set_style_pad_row(clockColumn, 6, 0);
 
         /* Time Row (Large Hours:Minutes + Muted Seconds/AM) */
-        lv_obj_t *timeRow = CreateCleanContainer(clockColumn);
+        lv_obj_t * timeRow = CreateCleanContainer(clockColumn);
         lv_obj_set_size(timeRow, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(timeRow, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(timeRow, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
         lv_obj_set_style_pad_column(timeRow, 3, 0);
 
         lblTimeHM = lv_label_create(timeRow);
-        // lv_label_set_text(lbl_time_hm, "10:42");
-        lv_label_bind_text(lblTimeHM, timeHmSubject, nullptr);
         lv_obj_set_style_text_color(lblTimeHM, COLOR_TEXT_PRIMARY, 0);
         lv_obj_set_style_text_font(lblTimeHM, &lv_font_montserrat_40, 0);
 
         lblTimeSec = lv_label_create(timeRow);
-        lv_label_bind_text(lblTimeSec, timeSecSubject, nullptr);
         lv_obj_set_style_text_color(lblTimeSec, COLOR_TEXT_MUTED, 0);
         lv_obj_set_style_text_font(lblTimeSec, &lv_font_montserrat_14, 0);
         lv_obj_set_style_pad_bottom(lblTimeSec, 6, 0);
@@ -209,7 +211,7 @@ namespace gui
         lv_obj_set_style_text_font(lblDate, &lv_font_montserrat_14, 0);
 
         /* Next Alarm Pill Badge */
-        lv_obj_t *alarmPill = CreateCleanContainer(clockColumn);
+        lv_obj_t * alarmPill = CreateCleanContainer(clockColumn);
         lv_obj_set_size(alarmPill, LV_SIZE_CONTENT, 26);
         ApplyCardSurfaceStyle(alarmPill, LV_RADIUS_CIRCLE);
         lv_obj_set_style_pad_hor(alarmPill, 10, 0);
@@ -218,7 +220,7 @@ namespace gui
                               LV_FLEX_ALIGN_CENTER);
         lv_obj_set_style_pad_column(alarmPill, 6, 0);
 
-        lv_obj_t *bellIcon = lv_label_create(alarmPill);
+        lv_obj_t * bellIcon = lv_label_create(alarmPill);
         lv_label_set_text(bellIcon, LV_SYMBOL_BELL);
         lv_obj_set_style_text_color(bellIcon, COLOR_ACCENT_TEAL, 0);
         lv_obj_set_style_text_font(bellIcon, &lv_font_montserrat_12, 0);
@@ -229,7 +231,7 @@ namespace gui
         lv_obj_set_style_text_font(lblAlarm, &lv_font_montserrat_12, 0);
 
         /* Right Column: Filled Borderless Weather Card */
-        lv_obj_t *weatherCard = CreateCleanContainer(midSection);
+        lv_obj_t * weatherCard = CreateCleanContainer(midSection);
         lv_obj_set_size(weatherCard, 110, lv_pct(100));
         ApplyCardSurfaceStyle(weatherCard, 16);
         lv_obj_set_style_pad_ver(weatherCard, 8, 0);
@@ -238,7 +240,7 @@ namespace gui
                               LV_FLEX_ALIGN_CENTER);
 
         /* Weather Icon Placeholder (Replace with custom LV_IMG_DECLARE for sun/cloud) */
-        lv_obj_t *weatherIcon = lv_label_create(weatherCard);
+        lv_obj_t * weatherIcon = lv_label_create(weatherCard);
         lv_label_set_text(weatherIcon, LV_SYMBOL_IMAGE);
         lv_obj_set_style_text_color(weatherIcon, COLOR_SUN_GOLD, 0);
         lv_obj_set_style_text_font(weatherIcon, &lv_font_montserrat_22, 0);
@@ -270,7 +272,7 @@ namespace gui
         /* ============================================================
          * 3. BOTTOM FULL-WIDTH DOCK (Equal Outer & Inner Spacing)
          * ============================================================ */
-        lv_obj_t *dock = CreateCleanContainer(screen);
+        lv_obj_t * dock = CreateCleanContainer(screen);
         lv_obj_set_size(dock, lv_pct(100), 48);
         ApplyCardSurfaceStyle(dock, 16);
         /* LV_FLEX_ALIGN_SPACE_EVENLY creates equal spacing between walls & icons */

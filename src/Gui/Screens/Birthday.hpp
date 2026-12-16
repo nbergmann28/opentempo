@@ -1,20 +1,25 @@
 #pragma once
 
+#include "Screen.hpp"
 #include <lvgl.h>
 
 namespace gui
 {
-    class Birthday
+    class Birthday : public Screen
     {
       public:
-        Birthday();
+        Birthday() = default;
         ~Birthday() = default;
 
-        void Render();
-        lv_obj_t *GetScreen() const { return screen; }
+        void OnCreate() override;
+
+        lv_obj_t * GetScreen() const
+        {
+            return GetRoot();
+        }
 
       private:
-        lv_obj_t *screen;
-        lv_obj_t *label;
+        lv_obj_t * screen;
+        lv_obj_t * label;
     };
 } // namespace gui

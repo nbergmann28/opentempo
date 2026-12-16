@@ -20,6 +20,7 @@ target_sources(app PRIVATE
     src/Gui/GuiThread.cpp
     src/Gui/Screens/HomeScreen.cpp
     src/Gui/Screens/Birthday.cpp
+    src/Gui/Screens/Flashlight.cpp
 
     # Generated
     src/Gui/Generated/lv_font_roboto_mono_30.c
