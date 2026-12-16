@@ -1,0 +1,43 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug ESP32-S3 (Cortex-Debug + OpenOCD)",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "executable": "${workspaceFolder}/build/zephyr/zephyr.elf",
+            "servertype": "openocd",
+            "serverpath": "/home/nathanael_bergmann/projects/opentempo-workspace/opentempo/.venv/lib/python3.12/site-packages/openocd_esp32/bin/openocd",
+            "searchDir": [
+                "/home/nathanael_bergmann/projects/opentempo-workspace/opentempo/.venv/lib/python3.12/site-packages/openocd_esp32/share/openocd/scripts",
+            ],
+            "gdbPath": "/home/nathanael_bergmann/zephyr-sdk-1.0.1/gnu/xtensa-espressif_esp32s3_zephyr-elf/bin/xtensa-espressif_esp32s3_zephyr-elf-gdb",
+            "openOCDPreConfigLaunchCommands": [
+                "set ESP_RTOS Zephyr",
+                // "set ESP_FLASH_SIZE 0",
+                "set ESP_ONLYCPU 1",
+                "set ESP32_ONLYCPU 1"
+            ],
+            "configFiles": [
+                "board/esp32s3-builtin.cfg"
+            ],
+            "openOCDLaunchCommands": [
+                "init",
+                "reset halt",
+                "esp appimage_offset 0x0"
+            ],
+            "overrideLaunchCommands": [
+                // "set remote hardware-breakpoint-limit 2",
+                // "set remote hardware-watchpoint-limit 2",
+                "monitor reset halt",
+                "maintenance flush register-cache"
+            ],
+            "overrideRestartCommands": [
+                "monitor reset halt",
+                "maintenance flush register-cache"
+            ],
+            "runToEntryPoint": "main"
+        }
+    ]
+}
