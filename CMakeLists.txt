@@ -18,6 +18,8 @@ target_sources(app PRIVATE
     src/Threads.cpp
     
     src/Gui/GuiThread.cpp
+    src/Gui/Screens/HomeScreen.cpp
+    src/Gui/Screens/Birthday.cpp
 
     # Generated
     src/Gui/Generated/lv_font_roboto_mono_30.c

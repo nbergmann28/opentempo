@@ -1,30 +1,40 @@
 
+#include <algorithm>
 #include <zephyr/device.h>
 #include <zephyr/drivers/display.h>
 #include <zephyr/drivers/pwm.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 
+#include "Gui.hpp"
 #include "GuiThread.hpp"
-
 namespace gui
 {
+    // Static member function definition and initialization
+    bool GuiThread::isScreenTimerElapsed = false;
+
     void GuiThread::TouchEventCallback(struct input_event *event, void *user_data)
     {
         auto *instance = static_cast<GuiThread *>(user_data);
-        instance->HandleTouchEvent(event);
-    }
-
-    void GuiThread::HandleTouchEvent(struct input_event *event)
-    {
         if (event->type == INPUT_EV_KEY && event->code == INPUT_BTN_TOUCH)
         {
-            printk("Touch %s\n", event->value ? "pressed" : "released");
+            instance->isTouchPressed = static_cast<bool>(event->value);
         }
-        else if (event->type == INPUT_EV_ABS)
-        {
-            printk("Touch %s = %d\n", event->code == INPUT_ABS_X ? "X" : "Y", event->value);
-        }
+    }
+
+    // Public member function definitions
+    GuiThread::GuiThread()
+    {
+        INPUT_CALLBACK_DEFINE_NAMED(DEVICE_DT_GET(DT_NODELABEL(xpt2046)), TouchEventCallback, this,
+                                    touch_event);
+    }
+
+    void GuiThread::HandleTimer(struct k_timer *timer)
+    {
+        // This function is called every 2 seconds by the timer
+        // You can add code here to update the screen or perform other periodic tasks
+        printk("Timer triggered on Core %d\n", arch_curr_cpu()->id);
+        isScreenTimerElapsed = true;
     }
 
     void GuiThread::SetBacklightBrightness(const struct pwm_dt_spec *backlight_dev,
@@ -52,10 +62,10 @@ namespace gui
 
     void GuiThread::GuiThreadEntry()
     {
+        isScreenTimerElapsed = false;
+
         const struct device *display_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_display));
         const struct pwm_dt_spec backlight_dev = PWM_DT_SPEC_GET(DT_ALIAS(backlight_pwm));
-
-        clock.SyncTime(12, 34, 56);
 
         if (!device_is_ready(display_dev))
         {
@@ -71,25 +81,9 @@ namespace gui
 
         SetBacklightBrightness(&backlight_dev, 0);
 
-        lv_obj_t *screen = lv_scr_act();
+        screen = lv_screen_active();
         lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
         lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
-
-        lv_obj_t *icon = lv_image_create(screen);
-        lv_image_set_src(icon, &HappyBirthday);
-        lv_obj_center(icon);
-
-        lv_obj_t *label = lv_label_create(screen);
-        lv_label_set_text(label, "JEREMIA");
-        lv_obj_set_style_text_color(label, lv_color_black(), LV_PART_MAIN);
-        lv_obj_set_style_text_font(label, &lv_font_montserrat_24, LV_PART_MAIN);
-        lv_obj_align(label, LV_ALIGN_BOTTOM_MID, 0, -50);
-
-        lv_obj_t *clockLabel = lv_label_create(screen);
-        lv_label_set_text(clockLabel, "00:00:00");
-        lv_obj_set_style_text_color(clockLabel, lv_color_white(), LV_PART_MAIN);
-        lv_obj_set_style_text_font(clockLabel, &lv_font_roboto_mono_30, LV_PART_MAIN);
-        lv_obj_align(clockLabel, LV_ALIGN_BOTTOM_MID, 0, 0);
 
         int ret = display_blanking_off(display_dev);
         if (ret != 0)
@@ -102,11 +96,40 @@ namespace gui
         k_msleep(5);
         SetBacklightBrightness(&backlight_dev, 100);
 
+        lv_timer_handler();
+        k_sleep(K_MSEC(1000)); // Wait for 1 second before starting the main loop
+
+        Screen currentScreen{std::in_place_type<HomeScreen>};
+        screen = std::visit([](const auto &activeScreen) { return activeScreen.GetScreen(); },
+                            currentScreen);
+
+        k_timer_init(&screenTimer, HandleTimer, nullptr);
+        k_timer_start(&screenTimer, K_MSEC(2000), K_MSEC(2000));
+
         while (true)
         {
-            lv_label_set_text(clockLabel, clock.GetFormatetTime().c_str());
-            lv_timer_handler(); // Handle LVGL tasks
-            k_sleep(K_MSEC(100));
+            // if (isScreenTimerElapsed)
+            // {
+            //     printk("Screen timer elapsed on Core %d\n", arch_curr_cpu()->id);
+            //     isScreenTimerElapsed = false;
+
+            //     lv_obj_t *previousScreen = screen;
+            //     if (std::holds_alternative<HomeScreen>(currentScreen))
+            //     {
+            //         currentScreen.emplace<Birthday>();
+            //     }
+            //     else
+            //     {
+            //         currentScreen.emplace<HomeScreen>();
+            //     }
+            //     lv_obj_delete(previousScreen);
+            //     screen = std::visit(
+            //         [](const auto &activeScreen) { return activeScreen.getScreen(); },
+            //         currentScreen);
+            // }
+            std::visit([](auto &activeScreen) { activeScreen.Render(); }, currentScreen);
+            lv_timer_handler();
+            k_sleep(K_MSEC(16));
         }
     }
 } // namespace gui
