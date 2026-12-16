@@ -118,6 +118,9 @@
 		/* Required screen dimensions & raw ADC calibration bounds */
 		touchscreen-size-x = <240>;
 		touchscreen-size-y = <320>;
+		screen-width = <240>;
+		screen-height = <320>;
+		inverted-y;
 		min-x = <300>;
 		min-y = <300>;
 		max-x = <3900>;
