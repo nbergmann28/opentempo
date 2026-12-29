@@ -1,5 +1,6 @@
 #include "HomeScreen.hpp"
 #include "../Gui.hpp"
+#include "../ScreenManager.hpp"
 #include "lvgl/core/lv_obj.h"
 #include <string>
 
@@ -17,10 +18,15 @@
 
 namespace gui
 {
+    HomeScreen::HomeScreen(ScreenManager & screenManager) : Screen(screenManager)
+    {
+        // Not in OnCreate(), which would reset the time on every visit
+        clock.SyncTime(12, 34, 56);
+    }
+
     void HomeScreen::OnCreate()
     {
         screen = GetRoot();
-        clock.SyncTime(12, 34, 56);
         BuildModernClockUi();
     }
 
@@ -42,6 +48,15 @@ namespace gui
         lv_label_bind_text(lblTimeSec, timeSecSubject, nullptr);
     }
 
+    void HomeScreen::OnExit()
+    {
+        // Also detaches the labels, which may stay visible during the transition
+        lv_subject_delete(timeHmSubject);
+        timeHmSubject = nullptr;
+        lv_subject_delete(timeSecSubject);
+        timeSecSubject = nullptr;
+    }
+
     void HomeScreen::OnUpdate()
     {
         const uint32_t currentSecond = clock.GetSeconds();
@@ -57,6 +72,12 @@ namespace gui
     {
         HomeScreen * instance = static_cast<HomeScreen *>(lv_event_get_user_data(event));
         instance->clickCount++;
+    }
+
+    void HomeScreen::HandleFlashlightClicked(lv_event_t * event)
+    {
+        auto * self = static_cast<HomeScreen *>(lv_event_get_user_data(event));
+        self->manager.Request(ScreenId::flashlight);
     }
 
     /* Helper to strip default LVGL container padding and borders */
@@ -98,7 +119,8 @@ namespace gui
         lv_obj_set_style_bg_color(btn, COLOR_ICON_BG, 0);
         lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(btn, lv_color_hex(0x30363D), LV_STATE_PRESSED);
-        lv_obj_add_event_cb(btn, OnButtonClick, LV_EVENT_CLICKED, (void *)name);
+        lv_obj_add_event_cb(btn, callback, LV_EVENT_CLICKED,
+                            callbackUserData != nullptr ? callbackUserData : (void *)name);
 
         lv_obj_t * icon = lv_label_create(btn);
         lv_label_set_text(icon, symbol);
@@ -283,6 +305,8 @@ namespace gui
         CreateDockButton(dock, LV_SYMBOL_REFRESH, "Timer");
         CreateDockButton(dock, LV_SYMBOL_AUDIO, "Media");
         CreateDockButton(dock, LV_SYMBOL_CHARGE, "Telemetry");
+        CreateDockButton(dock, LV_SYMBOL_EYE_OPEN, "Flashlight",
+                         &HomeScreen::HandleFlashlightClicked, this);
     }
 
 } // namespace gui

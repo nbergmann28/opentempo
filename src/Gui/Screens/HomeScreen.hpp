@@ -9,12 +9,13 @@ namespace gui
     class HomeScreen : public Screen
     {
       public:
-        HomeScreen() = default;
+        explicit HomeScreen(ScreenManager & screenManager);
         ~HomeScreen() = default;
 
         void OnCreate() override;
         void OnUpdate() override;
         void OnEnter() override;
+        void OnExit() override;
 
         lv_obj_t * GetScreen() const
         {
@@ -32,13 +33,14 @@ namespace gui
         uint32_t renderedClickCount = 0;
 
         static void ButtonEventHandler(lv_event_t * event);
+        static void HandleFlashlightClicked(lv_event_t * event);
 
         void BuildModernClockUi();
 
         /* Widget References for Dynamic Updates */
-        lv_subject_t * timeHmSubject;
+        lv_subject_t * timeHmSubject = nullptr;
         char timeHmBuffer[16]; // Buffer to hold the formatted time string
-        lv_subject_t * timeSecSubject;
+        lv_subject_t * timeSecSubject = nullptr;
         char timeSecBuffer[16]; // Buffer to hold the formatted seconds string
 
         lv_obj_t * lblTimeHM;

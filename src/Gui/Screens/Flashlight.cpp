@@ -1,4 +1,5 @@
 #include "Flashlight.hpp"
+#include "../ScreenManager.hpp"
 #include "lvgl/draw/lv_color.h"
 
 namespace gui
@@ -9,7 +10,14 @@ namespace gui
         auto * slider = static_cast<lv_obj_t *>(lv_event_get_target(event));
         const auto percent = static_cast<uint8_t>(lv_slider_get_value(slider));
 
+        self->currentPercent = percent;
         lv_label_set_text_fmt(self->valueLabel, "%u%%", static_cast<unsigned>(percent));
+    }
+
+    void Flashlight::HandleBackClicked(lv_event_t * event)
+    {
+        auto * self = static_cast<Flashlight *>(lv_event_get_user_data(event));
+        self->manager.Request(ScreenId::home);
     }
 
     void Flashlight::SetPercent(uint8_t percent)
@@ -23,6 +31,7 @@ namespace gui
             percent = kMaxPercent;
         }
 
+        currentPercent = percent;
         lv_slider_set_value(slider, percent, LV_ANIM_OFF);
         lv_label_set_text_fmt(valueLabel, "%u%%", static_cast<unsigned>(percent));
     }
@@ -58,7 +67,14 @@ namespace gui
         lv_slider_set_range(slider, kMinPercent, kMaxPercent);
         lv_obj_add_event_cb(slider, &Flashlight::HandleValueChanged, LV_EVENT_VALUE_CHANGED, this);
 
-        SetPercent(50);
+        SetPercent(currentPercent);
+
+        lv_obj_t * backButton = lv_button_create(screen);
+        lv_obj_align(backButton, LV_ALIGN_BOTTOM_LEFT, 8, -8);
+        lv_obj_add_event_cb(backButton, &Flashlight::HandleBackClicked, LV_EVENT_CLICKED, this);
+
+        lv_obj_t * backLabel = lv_label_create(backButton);
+        lv_label_set_text(backLabel, LV_SYMBOL_LEFT " Back");
     }
 
     void Flashlight::OnEnter()

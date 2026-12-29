@@ -8,7 +8,7 @@ namespace gui
     class Flashlight : public Screen
     {
       public:
-        Flashlight() = default;
+        using Screen::Screen;
         ~Flashlight() = default;
 
         void OnCreate() override;
@@ -23,7 +23,10 @@ namespace gui
         static constexpr int kMinPercent = 10;
         static constexpr int kMaxPercent = 100;
 
+        uint8_t currentPercent = 50; // Kept across visits
+
         static void HandleValueChanged(lv_event_t * event);
+        static void HandleBackClicked(lv_event_t * event);
         void SetPercent(uint8_t percent);
     };
 } // namespace gui
