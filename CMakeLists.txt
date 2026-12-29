@@ -18,6 +18,7 @@ target_sources(app PRIVATE
     src/Threads.cpp
     
     src/Gui/GuiThread.cpp
+    src/Gui/ScreenManager.cpp
     src/Gui/Screens/HomeScreen.cpp
     src/Gui/Screens/Birthday.cpp
     src/Gui/Screens/Flashlight.cpp
