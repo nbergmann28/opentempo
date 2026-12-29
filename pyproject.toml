@@ -66,4 +66,5 @@ dependencies = [
 [dependency-groups]
 dev = [
     "codechecker>=6.28.3",
+    "openocd-esp32>=0.12.0.post20260831",
 ]

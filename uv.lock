@@ -2131,6 +2131,21 @@ wheels = [
 ]
 
 [[package]]
+name = "openocd-esp32"
+version = "0.12.0.post20260831"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ff/85/8b090717d75918152c89555d1bb4037b6c9bf300e11a5a0e139c37119ff2/openocd_esp32-0.12.0.post20260831-py3-none-linux_armv6l.whl", hash = "sha256:95d12b4ba8e7175fcfb163b7a9b680ef89785df6836e470b9c4d3ad366952b23", size = 3320364, upload-time = "2026-09-03T07:44:59.611Z" },
+    { url = "https://files.pythonhosted.org/packages/06/dd/52ea748a29c69076b1e450f5e78de90b739c54e7afac087b22ea106291ee/openocd_esp32-0.12.0.post20260831-py3-none-macosx_10_9_x86_64.whl", hash = "sha256:7b5169f4d96261ac9448589d70dfb1bde828b173df80389c9e1ee3bc765e7a3c", size = 3391895, upload-time = "2026-09-03T07:45:01.442Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/6b/ff3d9e0011a5dead88a5e470d56d712aa576609a02f368bbecdca0f5dcd4/openocd_esp32-0.12.0.post20260831-py3-none-macosx_11_0_arm64.whl", hash = "sha256:99697fea1b534c1098511c8a2092977b063cf851365b967b11a56351762fee75", size = 3191674, upload-time = "2026-09-03T07:45:03.293Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/2c/6a4819c9d5a27a9f95cc2756081fbe82bbf1e64b73b6e2c1162fc61ad453/openocd_esp32-0.12.0.post20260831-py3-none-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d846c8ab1cf5ff5c88463613200f3a6de4049d4c608ae73f4d3510110760bf8b", size = 3144223, upload-time = "2026-09-03T07:45:04.937Z" },
+    { url = "https://files.pythonhosted.org/packages/99/49/7654d66e5020a3b8985862eaa67008803f86c1b11fc8343fcc8ceaa982ac/openocd_esp32-0.12.0.post20260831-py3-none-manylinux2014_armv7l.manylinux_2_17_armv7l.whl", hash = "sha256:f3b169ede32e8dd9c48411f177d22c6e6dcd5bd463a89d665971fda5262d59d8", size = 3150901, upload-time = "2026-09-03T07:45:06.549Z" },
+    { url = "https://files.pythonhosted.org/packages/58/32/98528c1336d5000d91d7969bb71cac7a4beeb0548582a14d1129695dc4b7/openocd_esp32-0.12.0.post20260831-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b2cf05e5c508c9fdf8d1533c31dfe470044d158e9d04efabf75a30d67cd2b4fc", size = 3226749, upload-time = "2026-09-03T07:45:08.088Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/24/3fe092468f218a9ae6e44b7af57dffe0eea9bf01ca398c21af81157ea393/openocd_esp32-0.12.0.post20260831-py3-none-win32.whl", hash = "sha256:3ae9ca5a1887aada2ef5d057f1c5a361fec38228e00be7bed231819f40ef240c", size = 3277309, upload-time = "2026-09-03T07:45:09.726Z" },
+    { url = "https://files.pythonhosted.org/packages/30/f3/a547951dd1086548342b4828c6d0a7b8e33bdcbcfc89a2da1eb04cc09b65/openocd_esp32-0.12.0.post20260831-py3-none-win_amd64.whl", hash = "sha256:40e20350ef0e62b51d2f4742a410f3cf7591df1086e605678c0c754feb556f3e", size = 3277313, upload-time = "2026-09-03T07:45:11.421Z" },
+]
+
+[[package]]
 name = "opentempo"
 version = "0.1.0"
 source = { virtual = "." }
@@ -2198,6 +2213,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "codechecker" },
+    { name = "openocd-esp32" },
 ]
 
 [package.metadata]
@@ -2263,7 +2279,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "codechecker", specifier = ">=6.28.3" }]
+dev = [
+    { name = "codechecker", specifier = ">=6.28.3" },
+    { name = "openocd-esp32", specifier = ">=0.12.0.post20260831" },
+]
 
 [[package]]
 name = "oscrypto"

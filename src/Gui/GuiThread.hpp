@@ -1,30 +1,33 @@
 
 #pragma once
 
-#include "../GuiClock.hpp"
+#include "Gui.hpp"
 #include <cstdint>
 #include <lvgl.h>
+#include <variant>
 #include <zephyr/input/input.h>
-
-LV_FONT_DECLARE(lv_font_roboto_mono_30);
-
-LV_IMAGE_DECLARE(HappyBirthday);
 
 namespace gui
 {
     class GuiThread
     {
       public:
-        GuiThread() = default;
+        GuiThread();
 
         void GuiThreadEntry();
-        static void TouchEventCallback(struct input_event *event, void *user_data);
+        static void TouchEventCallback(struct input_event * event, void * user_data);
 
       private:
-        gui::GuiClock clock;
+        struct k_timer screenTimer;
+        Screen currentScreen;
 
-        void HandleTouchEvent(struct input_event *event);
-        static void SetBacklightBrightness(const struct pwm_dt_spec *backlight_dev,
+        bool isTouchPressed = false;
+        static bool isScreenTimerElapsed;
+
+        static void HandleTimer(struct k_timer * timer);
+        static void SetBacklightBrightness(const struct pwm_dt_spec * backlight_dev,
                                            uint32_t brightness);
+        void LoadScreen();
+        void UpdateScreen();
     };
 } // namespace gui

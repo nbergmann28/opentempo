@@ -1,0 +1,37 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "OpenOCD ESP32-S3 (uv)",
+            "type": "shell",
+            "isBackground": true,
+            "command": "uv",
+            "args": [
+                "run",
+                "openocd",
+                "-c",
+                "set ESP_FLASH_SIZE 0",
+                "-c",
+                "set ESP_RTOS Zephyr",
+                "-f",
+                "board/esp32s3-builtin.cfg"
+            ],
+            "problemMatcher": {
+                "owner": "openocd",
+                "pattern": {
+                    "regexp": "^$"
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^Open On-Chip Debugger",
+                    "endsPattern": "Listening on port 3333 for gdb connections"
+                }
+            },
+            "presentation": {
+                "reveal": "silent",
+                "panel": "dedicated",
+                "clear": true
+            }
+        }
+    ]
+}
