@@ -3,9 +3,12 @@
 #include <cstdint>
 #include <optional>
 
+#include "../GuiClock.hpp"
+#include "../Net/TimeSync.hpp"
 #include "Screens/Birthday.hpp"
 #include "Screens/Flashlight.hpp"
 #include "Screens/HomeScreen.hpp"
+#include "Screens/WifiSetup.hpp"
 
 namespace gui
 {
@@ -14,6 +17,7 @@ namespace gui
         home,
         birthday,
         flashlight,
+        wifiSetup,
     };
 
     /**
@@ -40,10 +44,24 @@ namespace gui
         // outside of lv_timer_handler().
         void Update();
 
+        GuiClock & GetClock()
+        {
+            return clock;
+        }
+
+        net::TimeSync & GetTimeSync()
+        {
+            return timeSync;
+        }
+
       private:
+        GuiClock clock;
+        net::TimeSync timeSync{clock};
+
         HomeScreen homeScreen{*this};
         Birthday birthday{*this};
         Flashlight flashlight{*this};
+        WifiSetup wifiSetup{*this};
 
         Screen * currentScreen = nullptr;
         std::optional<ScreenId> pendingScreen;

@@ -16,14 +16,25 @@ target_sources(app PRIVATE
     src/main.cpp
     src/GuiClock.cpp
     src/Threads.cpp
-    
+
+    src/Net/TimeApi.cpp
+    src/Net/TimeSync.cpp
+
     src/Gui/GuiThread.cpp
     src/Gui/ScreenManager.cpp
     src/Gui/Screens/HomeScreen.cpp
     src/Gui/Screens/Birthday.cpp
     src/Gui/Screens/Flashlight.cpp
+    src/Gui/Screens/WifiSetup.cpp
 
     # Generated
     src/Gui/Generated/lv_font_roboto_mono_30.c
     src/Gui/Assets/HappyBirthday.c
 )
+
+# Root certificates for timeapi.io
+foreach(certificate UserTrustRsa SectigoRootR46)
+    generate_inc_file_for_target(app
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/Net/Certs/${certificate}.der
+        ${ZEPHYR_BINARY_DIR}/include/generated/${certificate}.der.inc)
+endforeach()

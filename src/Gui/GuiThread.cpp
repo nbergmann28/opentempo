@@ -9,20 +9,18 @@
 #include "GuiThread.hpp"
 namespace gui
 {
-    void GuiThread::TouchEventCallback(struct input_event * event, void * user_data)
+    // The callback is stored in flash, so all its fields must be compile-time constants. Passing
+    // `this` as user data would only write it to the cache, and it would turn into a null pointer
+    // as soon as the cache line is evicted.
+    INPUT_CALLBACK_DEFINE_NAMED(DEVICE_DT_GET(DT_NODELABEL(xpt2046)), GuiThread::TouchEventCallback,
+                                nullptr, touch_event);
+
+    void GuiThread::TouchEventCallback(struct input_event * event, void * /*user_data*/)
     {
-        auto * instance = static_cast<GuiThread *>(user_data);
         if (event->type == INPUT_EV_KEY && event->code == INPUT_BTN_TOUCH)
         {
-            instance->isTouchPressed = static_cast<bool>(event->value);
+            isTouchPressed = static_cast<bool>(event->value);
         }
-    }
-
-    // Public member function definitions
-    GuiThread::GuiThread()
-    {
-        INPUT_CALLBACK_DEFINE_NAMED(DEVICE_DT_GET(DT_NODELABEL(xpt2046)), TouchEventCallback, this,
-                                    touch_event);
     }
 
     void GuiThread::SetBacklightBrightness(const struct pwm_dt_spec * backlight_dev,

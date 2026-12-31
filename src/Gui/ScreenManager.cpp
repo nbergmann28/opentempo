@@ -33,6 +33,8 @@ namespace gui
             return birthday;
         case ScreenId::flashlight:
             return flashlight;
+        case ScreenId::wifiSetup:
+            return wifiSetup;
         case ScreenId::home:
             break;
         }

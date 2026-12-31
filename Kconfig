@@ -1,0 +1,8 @@
+config OPENTEMPO_TIMEZONE
+	string "Time zone of the clock"
+	default "Etc/UTC"
+	help
+	  IANA name of the time zone that is requested from TimeAPI, for
+	  example "Europe/Berlin".
+
+source "Kconfig.zephyr"

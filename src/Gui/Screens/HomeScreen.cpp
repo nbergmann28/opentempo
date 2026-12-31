@@ -18,12 +18,6 @@
 
 namespace gui
 {
-    HomeScreen::HomeScreen(ScreenManager & screenManager) : Screen(screenManager)
-    {
-        // Not in OnCreate(), which would reset the time on every visit
-        clock.SyncTime(12, 34, 56);
-    }
-
     void HomeScreen::OnCreate()
     {
         screen = GetRoot();
@@ -37,12 +31,12 @@ namespace gui
         timeHmSubject = lv_subject_create(LV_SUBJECT_TYPE_STRING);
         lv_subject_set_string_buffer_static(timeHmSubject, timeHmBuffer, nullptr,
                                             sizeof(timeHmBuffer));
-        lv_subject_set_string(timeHmSubject, clock.GetFormatetTime().c_str());
+        lv_subject_set_string(timeHmSubject, manager.GetClock().GetFormatetTime().c_str());
 
         timeSecSubject = lv_subject_create(LV_SUBJECT_TYPE_STRING);
         lv_subject_set_string_buffer_static(timeSecSubject, timeSecBuffer, nullptr,
                                             sizeof(timeSecBuffer));
-        lv_subject_set_string(timeSecSubject, clock.GetFormattedSeconds().c_str());
+        lv_subject_set_string(timeSecSubject, manager.GetClock().GetFormattedSeconds().c_str());
 
         lv_label_bind_text(lblTimeHM, timeHmSubject, nullptr);
         lv_label_bind_text(lblTimeSec, timeSecSubject, nullptr);
@@ -59,12 +53,12 @@ namespace gui
 
     void HomeScreen::OnUpdate()
     {
-        const uint32_t currentSecond = clock.GetSeconds();
+        const uint32_t currentSecond = manager.GetClock().GetSeconds();
         if (currentSecond != renderedSecond)
         {
             renderedSecond = currentSecond;
-            lv_subject_set_string(timeHmSubject, clock.GetFormatetTime().c_str());
-            lv_subject_set_string(timeSecSubject, clock.GetFormattedSeconds().c_str());
+            lv_subject_set_string(timeHmSubject, manager.GetClock().GetFormatetTime().c_str());
+            lv_subject_set_string(timeSecSubject, manager.GetClock().GetFormattedSeconds().c_str());
         }
     }
 
@@ -78,6 +72,12 @@ namespace gui
     {
         auto * self = static_cast<HomeScreen *>(lv_event_get_user_data(event));
         self->manager.Request(ScreenId::flashlight);
+    }
+
+    void HomeScreen::HandleSettingsClicked(lv_event_t * event)
+    {
+        auto * self = static_cast<HomeScreen *>(lv_event_get_user_data(event));
+        self->manager.Request(ScreenId::wifiSetup);
     }
 
     /* Helper to strip default LVGL container padding and borders */
@@ -186,7 +186,9 @@ namespace gui
 
         lv_obj_t * buttonSettings = lv_button_create(statusRight);
         lv_obj_remove_style_all(buttonSettings);
-        lv_obj_add_event_cb(buttonSettings, OnButtonClick, LV_EVENT_CLICKED, (void *)"Settings");
+        lv_obj_set_ext_click_area(buttonSettings, 10);
+        lv_obj_add_event_cb(buttonSettings, &HomeScreen::HandleSettingsClicked, LV_EVENT_CLICKED,
+                            this);
         lv_obj_t * lblSettings = lv_label_create(buttonSettings);
         lv_label_set_text(lblSettings, LV_SYMBOL_SETTINGS);
         lv_obj_set_style_text_color(lblSettings, COLOR_TEXT_PRIMARY, 0);

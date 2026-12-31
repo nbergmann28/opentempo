@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../../GuiClock.hpp"
 #include "Screen.hpp"
 #include <lvgl.h>
 
@@ -9,7 +8,7 @@ namespace gui
     class HomeScreen : public Screen
     {
       public:
-        explicit HomeScreen(ScreenManager & screenManager);
+        using Screen::Screen;
         ~HomeScreen() = default;
 
         void OnCreate() override;
@@ -26,14 +25,13 @@ namespace gui
         lv_obj_t * screen;
         lv_obj_t * button;
 
-        gui::GuiClock clock;
-
         uint32_t renderedSecond = 60;
         uint32_t clickCount = 0;
         uint32_t renderedClickCount = 0;
 
         static void ButtonEventHandler(lv_event_t * event);
         static void HandleFlashlightClicked(lv_event_t * event);
+        static void HandleSettingsClicked(lv_event_t * event);
 
         void BuildModernClockUi();
 
