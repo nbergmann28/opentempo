@@ -112,3 +112,6 @@ ZephyrModuleFile.txt
 node_modules
 
 .vscode/settings.*
+
+# Wi-Fi credentials for development
+/wifi.local.conf

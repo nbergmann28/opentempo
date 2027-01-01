@@ -21,7 +21,11 @@ namespace net
     };
 
     /**
-     * Connects to Wi-Fi and keeps the clock in sync with TimeAPI, on a thread of its own.
+     * Keeps the clock in sync with TimeAPI, on a thread of its own.
+     *
+     * To save battery, Wi-Fi is only on during a session: connect, run all queries, switch off.
+     * The credentials stay in RAM for the next session, but are never stored in flash.
+     * The exception are development builds with CONFIG_OPENTEMPO_WIFI_SSID, which have them built in.
      *
      * Only one instance may exist.
      */
@@ -44,16 +48,20 @@ namespace net
       private:
         gui::GuiClock & clock;
         std::atomic<SyncState> state = SyncState::idle;
-        bool isConnected = false; // Only used on the sync thread
-
         k_mutex pendingLock;
         WifiCredentials pending; // Guarded by pendingLock
+
+        // Only used on the sync thread
+        WifiCredentials credentials;
+        bool isLinkActive = false;
 
         k_thread thread;
 
         void Run();
-        void HandleConnectRequest();
-        void Sync();
+        bool ConnectWifi();
+        void SwitchOffWifi();
+        bool RunQueries();
+        bool SyncClock();
 
         static void ThreadEntry(void * self, void * unused1, void * unused2);
     };

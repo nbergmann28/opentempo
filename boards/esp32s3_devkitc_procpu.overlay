@@ -7,6 +7,7 @@
         // Tells Zephyr's display sub-system (and graphics engines like LVGL) to target this screen
         zephyr,display = &ili9341_lcd;
         zephyr,touch = &xpt2046;
+        zephyr,console = &usb_serial;
     };
 
     aliases {
@@ -51,6 +52,10 @@
         compatible = "zephyr,lvgl-pointer-input";
         input = <&xpt2046>;
     };
+};
+
+&usb_serial {
+    status = "okay";
 };
 
 &pinctrl {

@@ -5,4 +5,26 @@ config OPENTEMPO_TIMEZONE
 	  IANA name of the time zone that is requested from TimeAPI, for
 	  example "Europe/Berlin".
 
+config OPENTEMPO_SYNC_INTERVAL_MINUTES
+	int "Minutes between two syncs"
+	range 1 1440
+	default 60
+	help
+	  Wi-Fi is only switched on for each sync, so a longer interval saves
+	  battery.
+
+config OPENTEMPO_WIFI_SSID
+	string "Wi-Fi network to join at boot (development only)"
+	default ""
+	help
+	  If set, the clock connects at boot without asking for credentials.
+	  Set it in wifi.local.conf, which git ignores. The value ends up
+	  unencrypted in the firmware, so leave it empty for releases.
+
+config OPENTEMPO_WIFI_PASSWORD
+	string "Password of that Wi-Fi network (development only)"
+	default ""
+	help
+	  Leave empty for an open network. See OPENTEMPO_WIFI_SSID.
+
 source "Kconfig.zephyr"

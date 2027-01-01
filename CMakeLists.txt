@@ -5,6 +5,12 @@ set(CODECHECKER_ANALYZE_OPTS
     "--skip;${CMAKE_SOURCE_DIR}/codechecker/skip.codechecker"
     CACHE STRING "Code checker options")
 
+# Wi-Fi credentials for development, not under version control
+set(LOCAL_WIFI_CONF ${CMAKE_CURRENT_SOURCE_DIR}/wifi.local.conf)
+if(EXISTS ${LOCAL_WIFI_CONF})
+    list(APPEND EXTRA_CONF_FILE ${LOCAL_WIFI_CONF})
+endif()
+
 # Find and load the Zephyr build system package
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 

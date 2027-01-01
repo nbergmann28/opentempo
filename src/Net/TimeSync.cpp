@@ -1,7 +1,10 @@
 #include "TimeSync.hpp"
 #include "TimeApi.hpp"
 
+#include <algorithm>
+#include <esp_wifi.h>
 #include <optional>
+#include <string_view>
 #include <zephyr/logging/log.h>
 #include <zephyr/net/net_if.h>
 #include <zephyr/net/net_mgmt.h>
@@ -25,8 +28,10 @@ namespace net
         constexpr int kConnectTimeoutS = 30;
         constexpr k_timeout_t kAddressTimeout = K_SECONDS(kConnectTimeoutS + 15);
         constexpr k_timeout_t kDisconnectTimeout = K_SECONDS(5);
-        constexpr k_timeout_t kResyncInterval = K_HOURS(1);
-        constexpr k_timeout_t kRetryInterval = K_MINUTES(1);
+        // Lets the driver process the stop event, before a new request may arrive
+        constexpr k_timeout_t kStopDelay = K_MSEC(200);
+        constexpr uint32_t kSyncIntervalMinutes = CONFIG_OPENTEMPO_SYNC_INTERVAL_MINUTES;
+        constexpr uint32_t kFirstRetryMinutes = 1; // Doubled after every failure
         // TimeAPI often answers with 502 for a moment
         constexpr int kFetchAttempts = 5;
         constexpr int32_t kFetchRetryDelayMs = 2000;
@@ -35,6 +40,14 @@ namespace net
         constexpr uint32_t kEventGotAddress = BIT(1);
         constexpr uint32_t kEventConnectFailed = BIT(2);
         constexpr uint32_t kEventDisconnected = BIT(3);
+
+        // Empty, unless set for development in wifi.local.conf
+        constexpr std::string_view kStaticSsid = CONFIG_OPENTEMPO_WIFI_SSID;
+        constexpr std::string_view kStaticPassword = CONFIG_OPENTEMPO_WIFI_PASSWORD;
+        static_assert(kStaticSsid.size() <= kMaxSsidLength, "Wi-Fi SSID is too long");
+        static_assert(kStaticPassword.empty() || (kStaticPassword.size() >= kMinPasswordLength &&
+                                                  kStaticPassword.size() <= kMaxPasswordLength),
+                      "Wi-Fi password has an invalid length");
 
         K_KERNEL_STACK_DEFINE(syncStack, kStackSize);
         K_EVENT_DEFINE(syncEvents);
@@ -65,6 +78,18 @@ namespace net
             if (event == NET_EVENT_IPV4_DHCP_BOUND)
             {
                 k_event_post(&syncEvents, kEventGotAddress);
+            }
+        }
+
+        void LoadStaticCredentials(WifiCredentials & credentials)
+        {
+            for (const char character : kStaticSsid)
+            {
+                credentials.ssid.PushBack(character);
+            }
+            for (const char character : kStaticPassword)
+            {
+                credentials.password.PushBack(character);
             }
         }
 
@@ -131,87 +156,129 @@ namespace net
 
     void TimeSync::Run()
     {
+        // The driver switches Wi-Fi on at boot
+        SwitchOffWifi();
+
+        // Static credentials are trusted, so that they survive a failed first attempt
+        LoadStaticCredentials(credentials);
+        bool isProven = !kStaticSsid.empty(); // The credentials have worked before
+        k_timeout_t delay = isProven ? K_NO_WAIT : K_FOREVER;
+        uint32_t retryMinutes = kFirstRetryMinutes;
+
         while (true)
         {
-            k_timeout_t timeout = K_FOREVER;
-            if (isConnected)
-            {
-                timeout = state == SyncState::synced ? kResyncInterval : kRetryInterval;
-            }
-
-            if (k_event_wait(&syncEvents, kEventRequest, false, timeout) != 0)
+            if (k_event_wait(&syncEvents, kEventRequest, false, delay) != 0)
             {
                 k_event_clear(&syncEvents, kEventRequest);
-                HandleConnectRequest();
+                k_mutex_lock(&pendingLock, K_FOREVER);
+                credentials.MoveFrom(pending);
+                k_mutex_unlock(&pendingLock);
+                isProven = false;
+                retryMinutes = kFirstRetryMinutes;
             }
-            if (isConnected)
+
+            const bool isConnected = ConnectWifi();
+            const bool isDone = isConnected && RunQueries();
+            SwitchOffWifi();
+            isProven = isProven || isConnected;
+
+            if (isDone)
             {
-                Sync();
+                retryMinutes = kFirstRetryMinutes;
+                delay = K_MINUTES(kSyncIntervalMinutes);
+            }
+            else if (isProven)
+            {
+                // Back off, as every attempt costs battery
+                delay = K_MINUTES(retryMinutes);
+                retryMinutes = std::min(retryMinutes * 2, kSyncIntervalMinutes);
+            }
+            else
+            {
+                // Probably mistyped, so wait for new credentials
+                credentials.Wipe();
+                delay = K_FOREVER;
             }
         }
     }
 
-    void TimeSync::HandleConnectRequest()
+    bool TimeSync::ConnectWifi()
     {
-        // A previous attempt may have reported its result after this request was made
+        // A previous session may have reported its result after a new request was made
         state = SyncState::connecting;
 
         net_if * iface = net_if_get_wifi_sta();
         if (iface == nullptr)
         {
-            k_mutex_lock(&pendingLock, K_FOREVER);
-            pending.Wipe();
-            k_mutex_unlock(&pendingLock);
             state = SyncState::connectFailed;
-            return;
-        }
-
-        // The driver rejects a connect request while an older connection exists
-        if (isConnected)
-        {
-            isConnected = false;
-            k_event_clear(&syncEvents, kEventDisconnected);
-            if (net_mgmt(NET_REQUEST_WIFI_DISCONNECT, iface, nullptr, 0) == 0)
-            {
-                k_event_wait(&syncEvents, kEventDisconnected, false, kDisconnectTimeout);
-            }
+            return false;
         }
 
         k_event_clear(&syncEvents, kEventGotAddress | kEventConnectFailed);
-
-        // The driver keeps its own copy in RAM to reconnect, so this one can go right away
-        WifiCredentials credentials;
-        k_mutex_lock(&pendingLock, K_FOREVER);
-        credentials.MoveFrom(pending);
-        k_mutex_unlock(&pendingLock);
-        const int ret = RequestConnect(iface, credentials);
-        credentials.Wipe();
-
+        const int ret = RequestConnect(iface, credentials); // Also switches Wi-Fi on
         if (ret != 0)
         {
             LOG_ERR("Connect request failed: %d", ret);
             state = SyncState::connectFailed;
-            return;
+            return false;
         }
+        isLinkActive = true;
 
         const uint32_t events = k_event_wait(&syncEvents, kEventGotAddress | kEventConnectFailed,
                                              false, kAddressTimeout);
         if ((events & kEventGotAddress) != 0)
         {
-            isConnected = true;
-            return;
+            return true;
         }
 
-        LOG_ERR("Connecting failed, status %d", connectStatus.load());
-        state = events != 0 ? ToSyncState(connectStatus) : SyncState::connectFailed;
-        if (events == 0)
+        if ((events & kEventConnectFailed) != 0)
         {
-            // Associated but no address. Drop the link, so that the next request is accepted.
-            net_mgmt(NET_REQUEST_WIFI_DISCONNECT, iface, nullptr, 0);
+            LOG_ERR("Connecting failed, status %d", connectStatus.load());
+            isLinkActive = false;
+            state = ToSyncState(connectStatus);
         }
+        else
+        {
+            LOG_ERR("No address received");
+            state = SyncState::connectFailed;
+        }
+        return false;
     }
 
-    void TimeSync::Sync()
+    void TimeSync::SwitchOffWifi()
+    {
+        // Log off first, so that the driver does not try to reconnect
+        net_if * iface = net_if_get_wifi_sta();
+        if (isLinkActive && iface != nullptr)
+        {
+            constexpr uint32_t kLinkEnded = kEventDisconnected | kEventConnectFailed;
+            k_event_clear(&syncEvents, kLinkEnded);
+            if (net_mgmt(NET_REQUEST_WIFI_DISCONNECT, iface, nullptr, 0) == 0)
+            {
+                k_event_wait(&syncEvents, kLinkEnded, false, kDisconnectTimeout);
+            }
+        }
+        isLinkActive = false;
+
+        // Zephyr has no API to switch off the radio. The driver switches it on again when it
+        // handles the next connect request.
+        const esp_err_t error = esp_wifi_stop();
+        if (error != ESP_OK)
+        {
+            LOG_ERR("Failed to switch off Wi-Fi: %d", error);
+            return;
+        }
+        k_sleep(kStopDelay);
+        LOG_INF("Wi-Fi off");
+    }
+
+    // Everything that needs the network belongs here, so that it shares one session
+    bool TimeSync::RunQueries()
+    {
+        return SyncClock();
+    }
+
+    bool TimeSync::SyncClock()
     {
         state = SyncState::syncing;
         std::optional<TimeOfDay> time = FetchTime();
@@ -223,11 +290,12 @@ namespace net
         if (!time.has_value())
         {
             state = SyncState::syncFailed;
-            return;
+            return false;
         }
 
         clock.SyncTime(time->hours, time->minutes, time->seconds);
         state = SyncState::synced;
         LOG_INF("Clock synced");
+        return true;
     }
 } // namespace net
